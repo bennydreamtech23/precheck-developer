@@ -197,13 +197,13 @@ run_outdated_dependencies_check() {
   output=$(mix hex.outdated --all 2>&1) || status=$?
   echo "$output" >>"$REPORT"
 
-  if echo "$output" | grep -q "All dependencies up to date"; then
+  if grep -q "All dependencies up to date" <<< "$output"; then
     w "${GREEN}✅ $description passed${NC}"
     ((PASSED_TESTS++))
     return 0
   fi
 
-  if echo "$output" | grep -qE "Update available|major|minor"; then
+  if grep -qE "Update available|major|minor" <<< "$output"; then
     record_check_failure "$description" "$recommendation" "$severity"
     return 1
   fi
@@ -404,24 +404,20 @@ check_environment() {
   fi
   
   # Check for required environment variables in config
-  if grep -r "System.get_env" config/ 2>/dev/null | grep -q "!"; then
+  local required_vars
+  required_vars=$(grep -r "System.get_env" config/ 2>/dev/null | grep "!" | sed 's/.*System.get_env("\([^"]*\)").*/\1/' | sort -u)
+  if [ -n "$required_vars" ]; then
     echo -e "${YELLOW}⚠️  Found required environment variables in config/${NC}"
     echo -e "   Make sure all required env vars are set"
-    
-    # List required env vars
-    local required_vars
-    required_vars=$(grep -r "System.get_env" config/ 2>/dev/null | grep "!" | sed 's/.*System.get_env("\([^"]*\)").*/\1/' | sort -u)
-    if [ -n "$required_vars" ]; then
-      echo -e "   ${CYAN}Required variables:${NC}"
-      echo "$required_vars" | while read -r var; do
-        if [ -f ".env" ] && grep -q "^${var}=" .env; then
-          echo -e "     ✅ $var (configured)"
-        else
-          echo -e "     ❌ $var (MISSING)"
-        fi
-      done
-      echo ""
-    fi
+    echo -e "   ${CYAN}Required variables:${NC}"
+    while IFS= read -r var; do
+      if [ -f ".env" ] && grep -q "^${var}=" .env; then
+        echo -e "     ✅ $var (configured)"
+      else
+        echo -e "     ❌ $var (MISSING)"
+      fi
+    done <<< "$required_vars"
+    echo ""
   fi
 }
 
