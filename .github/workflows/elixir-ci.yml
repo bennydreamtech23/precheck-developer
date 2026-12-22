@@ -16,6 +16,11 @@ on:
         required: false
         default: "16"
         type: string
+      test_setup_command:
+        description: Optional Bash commands to install project dependencies before mix test
+        required: false
+        type: string
+        default: ""
 
 jobs:
   format:
@@ -142,6 +147,11 @@ jobs:
 
       - name: Install dependencies
         run: mix deps.get
+
+      - name: Install extra test dependencies
+        if: inputs.test_setup_command != ''
+        shell: bash
+        run: ${{ inputs.test_setup_command }}
 
       - name: Run test suite
         run: mix test

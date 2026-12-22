@@ -80,12 +80,12 @@ for pattern_name in "${!PATTERNS[@]}"; do
   # shellcheck disable=SC2086
   if matches=$(grep -rniE $EXCLUDE_ARGS "$pattern" . 2>/dev/null); then
     w "${RED}⚠️  Found potential $pattern_name:${NC}"
-    echo "$matches" | while IFS= read -r line; do
+    while IFS= read -r line; do
       ((SECRETS_FOUND++))
       # Mask the actual secret value
       file_and_line=$(echo "$line" | cut -d: -f1,2)
       w "   ${YELLOW}$file_and_line${NC}"
-    done
+    done <<< "$matches"
     w ""
   fi
 done
@@ -112,7 +112,7 @@ for file_pattern in "${SENSITIVE_FILES[@]}"; do
   if found_files=$(find . -name "$file_pattern" -not -path "*/node_modules/*" -not -path "*/.git/*" -not -path "*/_build/*" -not -path "*/deps/*" 2>/dev/null); then
     if [ -n "$found_files" ]; then
       w "${YELLOW}⚠️  Found sensitive file: $file_pattern${NC}"
-      echo "$found_files" | while IFS= read -r file; do
+      while IFS= read -r file; do
         if [ -n "$file" ]; then
           # Check if file is in .gitignore
           if git check-ignore -q "$file" 2>/dev/null; then
@@ -122,7 +122,7 @@ for file_pattern in "${SENSITIVE_FILES[@]}"; do
             ((SECRETS_FOUND++))
           fi
         fi
-      done
+      done <<< "$found_files"
       echo ""
     fi
   fi
