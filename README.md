@@ -238,6 +238,19 @@ jobs:
       postgres_version: "16"
 ```
 
+#### Optional test dependencies
+
+If your tests need extra tools, add `test_setup_command` under `jobs.ci.with` in your application's workflow.
+
+```yaml
+      test_setup_command: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends poppler-utils
+        pdftotext -v
+```
+
+The test job runs these Bash commands in the checked-out application after `mix deps.get` and before `mix test`. A failed command stops the job. Omit the input to skip setup. For longer setups, call a script from your repository. Keep commands in version control and avoid interpolating untrusted event data into them.
+
 The shared CI workflow exposes stable job names:
 
 - `format`
